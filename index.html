@@ -3,10 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>VECTOR ARENA — 3D 第一人稱全息競技場射擊</title>
+  <title>CPU GO Shoot (CGS) | 3D 第一人稱全息競技場射擊</title>
+  <link rel="stylesheet" href="certificate.css" />
   <style>
     /* =========================================================================
-       DESIGN TOKENS & GLOBAL RESET (VECTOR ARENA NEON GLASSMORPHISM)
+       DESIGN TOKENS & GLOBAL RESET
        ========================================================================= */
     :root {
       --bg-deep: #050811;
@@ -1148,20 +1149,6 @@
       font-size: 12px;
     }
 
-    .certificate-actions {
-      margin-bottom: 14px;
-    }
-
-    .certificate-actions .primary-actions {
-      margin-bottom: 0;
-    }
-
-    #certificate-status:not(:empty) {
-      margin-top: 6px;
-      color: var(--text-muted);
-      font-size: 12px;
-    }
-
     /* Boot Loader Overlay */
     #boot-status {
       position: fixed;
@@ -1310,7 +1297,7 @@
     <div class="modal-card">
       <div class="modal-header">
         <div>
-          <h1 class="game-title">VECTOR ARENA</h1>
+          <h1 class="game-title">CPU GO Shoot</h1>
           <div class="game-subtitle">3D 第一人稱全息競技場射擊 • 15 波</div>
         </div>
         <div class="mode-pill js-mode-pill">PC 模式 • 自動偵測</div>
@@ -1434,6 +1421,7 @@
       <div class="primary-actions">
         <button type="button" class="btn btn-primary" id="btn-play-again">↻ PLAY AGAIN 再玩一次</button>
         <button type="button" class="btn" id="btn-go-menu">HOME 返回首頁</button>
+        <button type="button" class="btn" id="btn-view-certificate" hidden>View certificate</button>
       </div>
 
       <div class="stats-grid">
@@ -1455,16 +1443,6 @@
         </div>
       </div>
 
-      <section class="certificate-actions" id="certificate-actions" aria-labelledby="certificate-label" hidden>
-        <h3 class="section-title" id="certificate-label">完成證書 CERTIFICATE</h3>
-        <div class="primary-actions">
-          <button type="button" class="btn" id="btn-certificate-pdf">Download PDF</button>
-          <button type="button" class="btn" id="btn-certificate-story">IG Story</button>
-          <button type="button" class="btn" id="btn-certificate-whatsapp">WhatsApp</button>
-        </div>
-        <p role="status" id="certificate-status"></p>
-      </section>
-
       <section class="photo-kills" aria-labelledby="photo-kills-title">
         <h3 class="section-title" id="photo-kills-title">Defeated</h3>
         <p id="photo-kills-empty">尚未擊倒敵人 No kills yet</p>
@@ -1473,10 +1451,46 @@
     </div>
   </div>
 
+  <main id="certificate-page" class="certificate-page" lang="en" aria-labelledby="certificate-heading" hidden>
+    <div class="certificate-layout">
+      <div class="certificate-toolbar">
+        <button type="button" id="btn-certificate-back">Back to results</button>
+        <div class="certificate-exports">
+          <button type="button" id="btn-certificate-pdf">Download PDF</button>
+          <button type="button" id="btn-certificate-story">IG Story</button>
+          <button type="button" id="btn-certificate-whatsapp">WhatsApp</button>
+        </div>
+      </div>
+      <p role="status" id="certificate-status"></p>
+
+      <article class="certificate-paper">
+        <canvas id="certificate-art" aria-hidden="true"></canvas>
+        <p class="certificate-brand">CPU GO Shoot</p>
+        <h1 id="certificate-heading" tabindex="-1">Certificate</h1>
+        <p class="certificate-ribbon">Of Completion</p>
+        <p class="certificate-presentation">Presented for completing</p>
+        <p class="certificate-achievement">Timed Mode</p>
+        <p class="certificate-citation" id="certificate-citation"></p>
+        <p class="certificate-metadata" id="certificate-metadata"></p>
+        <dl class="certificate-figures" id="certificate-figures"></dl>
+        <p class="certificate-footer">Timed Mode &middot; 3 minutes per wave</p>
+      </article>
+
+      <section class="certificate-record" aria-labelledby="certificate-record-heading">
+        <h2 id="certificate-record-heading">Run record</h2>
+        <dl class="certificate-record-summary" id="certificate-record-summary"></dl>
+        <table>
+          <thead><tr><th scope="col">Wave</th><th scope="col">Time</th><th scope="col">Defeated</th><th scope="col">Points</th></tr></thead>
+          <tbody id="certificate-wave-record"></tbody>
+        </table>
+      </section>
+    </div>
+  </main>
+
   <!-- Initial Three.js CDN Loader Overlay -->
   <div id="boot-status">
     <div class="spinner"></div>
-    <div id="boot-msg" style="font-size:13px;letter-spacing:0.12em;color:var(--cyan);font-weight:700;">INITIALIZING VECTOR ARENA...</div>
+    <div id="boot-msg" style="font-size:13px;letter-spacing:0.12em;color:var(--cyan);font-weight:700;">INITIALIZING CPU GO SHOOT...</div>
   </div>
 
   <script defer src="vendor/pdf-lib.min.js"></script>
@@ -1519,7 +1533,7 @@
     /* =========================================================================
        MAIN GAME APPLICATION (INITIALIZED ON WINDOW LOAD + THREE.JS READY)
        ========================================================================= */
-    async function initVectorArena() {
+    async function initGame() {
       const bootEl = document.getElementById('boot-status');
 
       // -----------------------------------------------------------------------
@@ -1574,7 +1588,9 @@
       const resultsSubtitle = document.getElementById('results-subtitle');
       const photoKillsList = document.getElementById('photo-kills-list');
       const photoKillsEmpty = document.getElementById('photo-kills-empty');
-      const certificateActions = document.getElementById('certificate-actions');
+      const certificatePage = document.getElementById('certificate-page');
+      const certificateHeading = document.getElementById('certificate-heading');
+      const certificateView = document.getElementById('btn-view-certificate');
       const certificateStatus = document.getElementById('certificate-status');
       const certificatePdf = document.getElementById('btn-certificate-pdf');
       const certificateStory = document.getElementById('btn-certificate-story');
@@ -3785,6 +3801,13 @@
         overlayStart.classList.toggle('active', which === 'START');
         overlayPause.classList.toggle('active', which === 'PAUSED');
         overlayGameOver.classList.toggle('active', which === 'GAMEOVER');
+        certificatePage.hidden = which !== 'CERTIFICATE';
+      }
+
+      function openCertificate() {
+        showOverlay('CERTIFICATE');
+        certificatePage.scrollTop = 0;
+        certificateHeading.focus({ preventScroll: true });
       }
 
       function returnHome() {
@@ -3885,13 +3908,15 @@
         };
         const files = {};
         certificate = files;
-        certificateActions.hidden = false;
+        certificateView.hidden = false;
         certificatePdf.disabled = certificateStory.disabled = certificateWhatsApp.disabled = true;
         certificateStatus.textContent = 'Preparing certificate…';
+        CGSCertificate.renderPage(certificatePage, run);
+        openCertificate();
 
         Promise.allSettled([
-          Promise.resolve().then(() => VectorArenaCertificate.createPdf(run)),
-          Promise.resolve().then(() => VectorArenaCertificate.createStory(run))
+          CGSCertificate.createPdf(run),
+          CGSCertificate.createStory(run)
         ]).then(([pdf, story]) => {
           if (certificate !== files) return;
           files.pdf = pdf.value;
@@ -3951,11 +3976,11 @@
         const acc = stats.shotsFired > 0 ? Math.round((stats.shotsHit / stats.shotsFired) * 100) : 0;
         goAcc.textContent = acc + '%';
         renderPhotoKills();
-        certificateActions.hidden = true;
-        if (won && timedMode && waveRecords.length === FINAL_WAVE) prepareCertificate(acc);
+        certificateView.hidden = true;
         hudEl.style.display = 'none';
         bossBarWrap.style.display = 'none';
         showOverlay('GAMEOVER');
+        if (won && timedMode && waveRecords.length === FINAL_WAVE) prepareCertificate(acc);
         updateTouchControlsVisibility();
       }
 
@@ -3965,6 +3990,11 @@
       document.getElementById('btn-pause-home').addEventListener('click', returnHome);
       document.getElementById('btn-play-again').addEventListener('click', startNewGame);
       document.getElementById('btn-go-menu').addEventListener('click', returnHome);
+      certificateView.addEventListener('click', openCertificate);
+      document.getElementById('btn-certificate-back').addEventListener('click', () => {
+        showOverlay('GAMEOVER');
+        certificateView.focus();
+      });
       certificatePdf.addEventListener('click', () => {
         if (certificate?.pdf) downloadCertificate(certificate.pdf);
       });
@@ -4462,7 +4492,7 @@
 
     window.onload = function () {
       loadThreeSequential(0)
-        .then(() => initVectorArena())
+        .then(() => initGame())
         .catch((err) => {
           const msg = document.getElementById('boot-msg');
           if (msg) {

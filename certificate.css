@@ -1,0 +1,160 @@
+.certificate-page {
+  position: fixed;
+  inset: 0;
+  z-index: 110;
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: #191a1c;
+  color: #f5f2eb;
+  padding: calc(18px + var(--safe-top)) calc(12px + var(--safe-right)) calc(36px + var(--safe-bottom)) calc(12px + var(--safe-left));
+}
+
+.certificate-layout {
+  width: min(100%, 595px);
+  margin-inline: auto;
+}
+
+.certificate-toolbar,
+.certificate-exports {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.certificate-toolbar {
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.certificate-toolbar button {
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 1px solid #56524a;
+  border-radius: 5px;
+  background: transparent;
+  color: inherit;
+  font: 600 13px system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.certificate-toolbar button:hover:enabled {
+  border-color: #e9d38b;
+}
+
+.certificate-toolbar button:focus-visible {
+  outline: 2px solid #f1d479;
+  outline-offset: 2px;
+}
+
+.certificate-toolbar #btn-certificate-pdf {
+  background: #ead48b;
+  color: #221d12;
+  border-color: #ead48b;
+}
+
+.certificate-toolbar button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+#certificate-status:not(:empty) {
+  margin-bottom: 10px;
+  color: #e1d9c1;
+  font-size: 13px;
+}
+
+.certificate-paper {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 595 / 842;
+  container-type: inline-size;
+  overflow: hidden;
+  background: #fffefa;
+  color: #211f1c;
+  font-family: 'Times New Roman', Georgia, serif;
+  text-align: center;
+}
+
+#certificate-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.certificate-paper > :not(canvas) {
+  position: absolute;
+  left: 10%;
+  right: 10%;
+  margin: 0;
+  line-height: 1.15;
+  letter-spacing: 0;
+}
+
+.certificate-brand { top: 15.5%; font-size: 3.2cqi; }
+#certificate-heading { top: 22.4%; font-size: 9.4cqi; font-weight: 400; text-transform: uppercase; }
+#certificate-heading:focus { outline: none; }
+.certificate-ribbon { top: 31.7%; font-size: 2.7cqi; color: #382d1b; text-transform: uppercase; }
+.certificate-presentation { top: 39.9%; font-size: 2.8cqi; }
+.certificate-achievement { top: 44%; font-size: 8.7cqi; font-style: italic; color: #7b5817; }
+.certificate-citation { top: 55%; font-size: 3cqi; }
+.certificate-metadata { top: 59.5%; font-size: 2.6cqi; color: #524338; }
+.certificate-figures { top: 67.1%; display: grid; grid-template-columns: repeat(3, 1fr); }
+.certificate-figures dt { font-size: 2.4cqi; color: #524338; }
+.certificate-figures dd { margin-top: 0.5cqi; font-weight: 700; font-size: 3.9cqi; }
+.certificate-footer { top: 91.5%; font-size: 2.5cqi; color: #524338; }
+
+.certificate-record {
+  margin-top: 24px;
+  border-top: 1px solid #656054;
+  padding-top: 18px;
+}
+
+.certificate-record h2 {
+  font-family: 'Times New Roman', Georgia, serif;
+  font-size: 24px;
+  font-weight: 400;
+}
+
+.certificate-record-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 12px 0 16px;
+}
+
+.certificate-record-summary dt,
+.certificate-record th {
+  color: #d8c394;
+  font-size: 12px;
+}
+
+.certificate-record-summary dd {
+  margin-top: 4px;
+  font-size: 15px;
+}
+
+.certificate-record table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.certificate-record th,
+.certificate-record td {
+  padding: 9px 4px;
+  border-bottom: 1px solid #403e39;
+  text-align: right;
+}
+
+.certificate-record th:first-child,
+.certificate-record td:first-child {
+  text-align: left;
+}
+
+@media (max-width: 420px) {
+  .certificate-toolbar { align-items: stretch; }
+  .certificate-exports { width: 100%; }
+}
