@@ -753,6 +753,12 @@
       flex-wrap: wrap;
     }
 
+    .menu-primary-control {
+      display: flex;
+      flex: 1;
+      gap: 10px;
+    }
+
     @media (max-width: 560px) {
       #overlay-pause .primary-actions {
         display: grid;
@@ -764,7 +770,7 @@
         padding-inline: 10px;
       }
 
-      #btn-resume {
+      #overlay-pause .menu-primary-control {
         grid-column: 1 / -1;
       }
     }
@@ -792,6 +798,24 @@
 
     .btn:active {
       transform: scale(0.97);
+    }
+
+    .btn-fullscreen:not([hidden]) {
+      display: grid;
+      flex: 0 0 44px;
+      min-height: 44px;
+      padding: 0;
+      place-items: center;
+    }
+
+    .btn-fullscreen:focus-visible {
+      outline: 2px solid var(--text-main);
+      outline-offset: 2px;
+    }
+
+    .btn-fullscreen svg {
+      width: 20px;
+      height: 20px;
     }
 
     .btn-primary {
@@ -1015,6 +1039,9 @@
 
     #results-title {
       background-image: linear-gradient(95deg, #fff, var(--crimson));
+      font-size: 24px;
+      letter-spacing: 0;
+      word-break: keep-all;
     }
 
     #overlay-gameover.victory #results-title {
@@ -1243,8 +1270,11 @@
         </div>
       </div>
 
-      <div class="primary-actions">
+      <div class="primary-actions menu-primary-control">
         <button type="button" class="btn btn-primary" id="btn-start-play" disabled>▶ PLAY 開始遊戲</button>
+        <button type="button" class="btn btn-fullscreen js-fullscreen" title="Fullscreen 全螢幕" aria-label="Fullscreen 全螢幕" hidden>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path /></svg>
+        </button>
       </div>
 
       <div class="modal-section">
@@ -1277,7 +1307,12 @@
       </div>
 
       <div class="primary-actions">
-        <button type="button" class="btn btn-primary" id="btn-resume">▶ RESUME 繼續</button>
+        <div class="menu-primary-control">
+          <button type="button" class="btn btn-primary" id="btn-resume">▶ RESUME 繼續</button>
+          <button type="button" class="btn btn-fullscreen js-fullscreen" title="Fullscreen 全螢幕" aria-label="Fullscreen 全螢幕" hidden>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path /></svg>
+          </button>
+        </div>
         <button type="button" class="btn btn-danger" id="btn-pause-restart">↻ RESTART 重新開始</button>
         <button type="button" class="btn" id="btn-pause-home">HOME 返回首頁</button>
       </div>
@@ -1336,7 +1371,7 @@
       </div>
 
       <section class="photo-kills" aria-labelledby="photo-kills-title">
-        <h3 class="section-title" id="photo-kills-title">擊殺統計 KILLS BY PHOTO</h3>
+        <h3 class="section-title" id="photo-kills-title">Defeated</h3>
         <p id="photo-kills-empty">尚未擊倒敵人 No kills yet</p>
         <ul class="photo-kills-list" id="photo-kills-list"></ul>
       </section>
@@ -2436,7 +2471,7 @@
           : {};
         const loader = new THREE.TextureLoader();
 
-        async function loadPhoto(path, title) {
+        async function loadPhoto(path, title = '') {
           try {
             const texture = await loader.loadAsync(localPhotos[path] || path);
             texture.minFilter = THREE.LinearFilter;
@@ -2449,7 +2484,7 @@
         }
 
         const [normal, bosses] = await Promise.all([
-          Promise.all(normalPhotoPaths.map((path, index) => loadPhoto(path, `敵人照片 ${index + 1}`))),
+          Promise.all(normalPhotoPaths.map((path) => loadPhoto(path))),
           Promise.all(Object.values(BOSS_WAVES).map(async ({ title, photoPath }) => [
             photoPath, await loadPhoto(photoPath, title)
           ]))
@@ -2489,6 +2524,8 @@
       const MAG_SIZE = 12;
       const RELOAD_TIME = 1.2;
       const FIRE_COOLDOWN = 0.18;
+      const BOSS_HEAL_DELAY = 4;
+      const BOSS_HEAL_RATE = 0.02;
 
       const player = {
         pos: new THREE.Vector3(0, PLAYER_EYE, 42), // pos.y is eye level; feetY = pos.y - PLAYER_EYE
@@ -3252,6 +3289,7 @@
           photoSeed: Math.floor(Math.random() * 1000) + id,
           hp: maxHp,
           maxHp,
+          healDelay: 0,
           radius: isBoss ? 2.4 : (isHeavy ? 1.15 : 0.88),
           baseY: 1.8,
           pos: new THREE.Vector3(sx, 1.8, sz),
@@ -3339,6 +3377,7 @@
 
       function damageEnemy(enemy, dmg, knockDir) {
         enemy.hp -= dmg;
+        if (enemy.isBoss) enemy.healDelay = BOSS_HEAL_DELAY;
         enemy.hitFlashTimer = 0.09;
         enemy.jitterTimer = 0.11;
         const kb = enemy.isBoss ? 1.2 : (enemy.isHeavy ? 3.5 : 6.2);
@@ -3459,6 +3498,11 @@
         updateHud();
       }
 
+      function updateBossHpBar(boss) {
+        bossBarHp.textContent = `${Math.max(0, Math.ceil(boss.hp))} / ${boss.maxHp}`;
+        bossHpFill.style.width = clamp((boss.hp / boss.maxHp) * 100, 0, 100) + '%';
+      }
+
       function updateHud() {
         hudWave.textContent = String(stats.wave);
         hudHostiles.textContent = String(enemies.length);
@@ -3497,8 +3541,7 @@
         if (boss && gameState === 'PLAYING') {
           bossBarWrap.style.display = 'flex';
           bossBarTitle.textContent = `⚠ ${boss.bossSpec.title} • WAVE ${stats.wave}`;
-          bossBarHp.textContent = `${Math.max(0, Math.ceil(boss.hp))} / ${boss.maxHp}`;
-          bossHpFill.style.width = clamp((boss.hp / boss.maxHp) * 100, 0, 100) + '%';
+          updateBossHpBar(boss);
         } else {
           bossBarWrap.style.display = 'none';
         }
@@ -3635,15 +3678,19 @@
         for (const [photo, kills] of rows) {
           const row = document.createElement('li');
           const image = document.createElement('img');
-          const name = document.createElement('span');
           const count = document.createElement('strong');
           const source = photo.texture.image;
           image.src = source instanceof HTMLCanvasElement ? source.toDataURL() : source.src;
           image.alt = '';
-          name.textContent = photo.title;
           count.className = 'photo-kills-count';
           count.textContent = kills.toLocaleString();
-          row.append(image, name, count);
+          row.append(image);
+          if (photo.title) {
+            const name = document.createElement('span');
+            name.textContent = photo.title;
+            row.append(name);
+          }
+          row.append(count);
           photoKillsList.appendChild(row);
         }
       }
@@ -3859,6 +3906,15 @@
       function updateEnemies(dt, nowSec) {
         for (let i = 0; i < enemies.length; i++) {
           const en = enemies[i];
+          if (en.isBoss && en.hp < en.maxHp) {
+            const healingTime = Math.max(0, dt - en.healDelay);
+            en.healDelay = Math.max(0, en.healDelay - dt);
+            if (healingTime > 0) {
+              en.hp = Math.min(en.maxHp, en.hp + en.maxHp * BOSS_HEAL_RATE * healingTime);
+              updateBossHpBar(en);
+            }
+          }
+
           const dx = player.pos.x - en.pos.x;
           const dz = player.pos.z - en.pos.z;
           const dist = Math.hypot(dx, dz) || 0.001;
@@ -4097,6 +4153,48 @@
       lastFrameTime = performance.now();
       animate(lastFrameTime);
     }
+
+    function setupFullscreenButtons() {
+      const root = document.documentElement;
+      const requestFullscreen = root.requestFullscreen || root.webkitRequestFullscreen;
+      const exitFullscreen = document.exitFullscreen || document.webkitExitFullscreen;
+      if ((document.fullscreenEnabled ?? document.webkitFullscreenEnabled) === false ||
+          !requestFullscreen || !exitFullscreen) return;
+
+      const buttons = document.querySelectorAll('.js-fullscreen');
+      const expandIcon = 'M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3';
+      const collapseIcon = 'M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3';
+      const getFullscreenElement = () => document.fullscreenElement || document.webkitFullscreenElement;
+
+      function syncFullscreenButtons() {
+        const active = Boolean(getFullscreenElement());
+        const label = active ? 'Exit fullscreen 退出全螢幕' : 'Fullscreen 全螢幕';
+        for (const button of buttons) {
+          button.title = label;
+          button.setAttribute('aria-label', label);
+          button.querySelector('path').setAttribute('d', active ? collapseIcon : expandIcon);
+        }
+      }
+
+      async function toggleFullscreen() {
+        try {
+          if (getFullscreenElement()) await exitFullscreen.call(document);
+          else await requestFullscreen.call(root);
+        } catch (error) {
+          console.warn('Fullscreen could not be toggled.', error);
+        }
+      }
+
+      syncFullscreenButtons();
+      for (const button of buttons) {
+        button.hidden = false;
+        button.addEventListener('click', toggleFullscreen);
+      }
+      document.addEventListener('fullscreenchange', syncFullscreenButtons);
+      document.addEventListener('webkitfullscreenchange', syncFullscreenButtons);
+    }
+
+    setupFullscreenButtons();
 
     window.onload = function () {
       loadThreeSequential(0)
