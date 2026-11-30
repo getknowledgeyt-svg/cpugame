@@ -36,6 +36,53 @@
     }).format(run.completedAt);
   }
 
+  function sizeName(name, measure) {
+    const maxWidth = 450;
+    const oneLineSize = Math.min(52, 52 * maxWidth / measure(name, 52));
+    if (oneLineSize >= 30) return { lines: [name], size: oneLineSize };
+
+    const letters = typeof Intl.Segmenter === 'function'
+      ? Array.from(new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(name), ({ segment }) => segment)
+      : Array.from(name);
+    const middle = Math.floor(letters.length / 2);
+    let split = middle;
+    for (let offset = 0; offset < letters.length / 4; offset++) {
+      if (/^\s$/.test(letters[middle - offset])) {
+        split = middle - offset;
+        break;
+      }
+      if (/^\s$/.test(letters[middle + offset])) {
+        split = middle + offset;
+        break;
+      }
+    }
+    const lines = [letters.slice(0, split).join('').trim(), letters.slice(split).join('').trim()];
+    const width = Math.max(...lines.map((line) => measure(line, 30)));
+    return { lines, size: Math.min(30, 30 * maxWidth / width) };
+  }
+
+  function nameFont(size) {
+    return `italic ${size}px "Times New Roman", Georgia, serif`;
+  }
+
+  function measureName(ctx, name, size) {
+    ctx.font = nameFont(size);
+    return ctx.measureText(name).width;
+  }
+
+  function drawName(ctx, name, centerY) {
+    const { lines, size } = sizeName(name, (line, fontSize) => measureName(ctx, line, fontSize));
+    ctx.save();
+    ctx.font = nameFont(size);
+    ctx.fillStyle = '#7b5817';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    lines.forEach((line, index) => {
+      ctx.fillText(line, pageWidth / 2, centerY + (index - (lines.length - 1) / 2) * size * 1.1);
+    });
+    ctx.restore();
+  }
+
   function drawArt(canvas, scale = 2) {
     canvas.width = Math.round(pageWidth * scale);
     canvas.height = Math.round(pageHeight * scale);
@@ -129,7 +176,13 @@
   }
 
   function renderPage(page, run) {
-    drawArt(page.querySelector('#certificate-art'));
+    const art = page.querySelector('#certificate-art');
+    drawArt(art);
+    const ctx = art.getContext('2d');
+    const name = sizeName(run.playerName, (line, size) => measureName(ctx, line, size));
+    const recipient = page.querySelector('#certificate-recipient');
+    recipient.textContent = name.lines.join('\n');
+    recipient.style.setProperty('--certificate-name-size', name.size / pageWidth * 100 + 'cqi');
     page.querySelector('#certificate-citation').textContent = completionText(run);
     page.querySelector('#certificate-metadata').textContent = `${run.theme} arena · ${completionDate(run)}`;
 
@@ -170,8 +223,7 @@
     write('CPU GO Shoot', 148, 19);
     write('CERTIFICATE', 236, 56);
     write('OF COMPLETION', 282, 16);
-    write('Presented for completing', 351, 17);
-    write('Timed Mode', 416, 52, 'italic', '#7b5817');
+    write('Presented to', 351, 17);
     write(completionText(run), 481, 18);
     write(`${run.theme} arena  /  ${completionDate(run)}`, 515, 15, 'regular', '#524338');
     coverFigures(run).forEach(([label, value], index) => {
@@ -227,7 +279,6 @@
     cover.drawImage(art, { x: 0, y: 0, width, height });
     const serif = {
       regular: await pdf.embedFont(StandardFonts.TimesRoman),
-      italic: await pdf.embedFont(StandardFonts.TimesRomanItalic),
       bold: await pdf.embedFont(StandardFonts.TimesRomanBold)
     };
     writeCover(run, (text, y, size, style = 'regular', hex = '#211f1c', midpoint = width / 2) => {
@@ -235,6 +286,26 @@
       const color = rgb(...hex.slice(1).match(/../g).map((channel) => parseInt(channel, 16) / 255));
       write(cover, text, midpoint - font.widthOfTextAtSize(text, size) / 2, height - y, size, font, color);
     });
+    const italic = await pdf.embedFont(StandardFonts.TimesRomanItalic);
+    const gold = rgb(0.48, 0.35, 0.09);
+    const supported = new Set(italic.getCharacterSet());
+    if (Array.from(run.playerName).every((letter) => supported.has(letter.codePointAt(0)))) {
+      const { lines, size } = sizeName(run.playerName, (line, fontSize) => italic.widthOfTextAtSize(line, fontSize));
+      lines.forEach((line, index) => {
+        const y = height - 400 - size * 0.28 - (index - (lines.length - 1) / 2) * size * 1.1;
+        const x = (width - italic.widthOfTextAtSize(line, size)) / 2;
+        write(cover, line, x, y, size, italic, gold);
+      });
+    } else {
+      const nameLayer = document.createElement('canvas');
+      nameLayer.width = width * 2;
+      nameLayer.height = 160;
+      const ctx = nameLayer.getContext('2d');
+      ctx.scale(2, 2);
+      drawName(ctx, run.playerName, 40);
+      const nameImage = await pdf.embedPng(nameLayer.toDataURL('image/png'));
+      cover.drawImage(nameImage, { x: 0, y: height - 440, width, height: 80 });
+    }
 
     const record = addPage('Run record', 2);
     write(record, 'Run record', margin, 720, 30, bold);
@@ -312,6 +383,7 @@
       ctx.fillStyle = color;
       ctx.fillText(text, midpoint, y);
     });
+    drawName(ctx, run.playerName, 400);
 
     const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
     if (!blob) throw new Error('Could not generate the Story image.');

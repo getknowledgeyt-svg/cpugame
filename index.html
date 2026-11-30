@@ -92,7 +92,7 @@
 
     .hud-top {
       position: absolute;
-      top: calc(12px + var(--safe-top));
+      top: calc(30px + var(--safe-top));
       left: calc(14px + var(--safe-left));
       right: calc(14px + var(--safe-right));
       display: flex;
@@ -142,6 +142,42 @@
     .hud-value.cyan { color: var(--cyan); text-shadow: 0 0 10px rgba(0, 240, 255, 0.45); }
     .hud-value.crimson { color: var(--crimson); text-shadow: 0 0 10px rgba(255, 42, 85, 0.45); }
 
+    #boss-progress-wrap {
+      position: absolute;
+      top: calc(3px + var(--safe-top));
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(216px, calc(100% - 28px - var(--safe-left) - var(--safe-right)));
+      text-align: center;
+    }
+
+    #boss-progress-label {
+      display: block;
+      color: var(--text-main);
+      font-size: 11px;
+      font-weight: 700;
+      line-height: 14px;
+      text-shadow: 0 1px 3px #000, 0 0 5px #000;
+    }
+
+    #boss-progress {
+      appearance: none;
+      display: block;
+      width: 100%;
+      height: 3px;
+      margin-top: 3px;
+      overflow: hidden;
+      border: 0;
+      border-radius: 3px;
+      background: rgba(116, 151, 168, 0.48);
+      color: var(--cyan);
+    }
+
+    #boss-progress::-webkit-progress-bar { background: transparent; }
+    #boss-progress::-webkit-progress-value { background: currentColor; }
+    #boss-progress::-moz-progress-bar { background: currentColor; }
+    #boss-progress-wrap.boss-wave #boss-progress { color: var(--amber); }
+
     @media (max-width: 480px) {
       #hud.timed .hud-top { gap: 4px; }
       #hud.timed .hud-top .hud-cluster { flex-wrap: nowrap; gap: 4px; }
@@ -158,7 +194,7 @@
     /* Dedicated BOSS HP BAR (Top Center) */
     #boss-bar-wrap {
       position: absolute;
-      top: calc(14px + var(--safe-top));
+      top: calc(32px + var(--safe-top));
       left: 50%;
       transform: translateX(-50%);
       width: min(440px, 52vw);
@@ -175,9 +211,22 @@
     }
 
     body.mode-phone #boss-bar-wrap {
-      top: calc(122px + var(--safe-top));
+      top: calc(140px + var(--safe-top));
       width: min(340px, 84vw);
       padding: 6px 10px;
+    }
+
+    @media (max-width: 920px) {
+      body.mode-pc #boss-bar-wrap {
+        top: calc(86px + var(--safe-top));
+      }
+    }
+
+    @media (orientation: landscape) and (max-height: 420px) {
+      body.mode-phone #boss-bar-wrap {
+        top: calc(82px + var(--safe-top));
+        width: min(340px, 42vw);
+      }
     }
 
     .boss-bar-header {
@@ -223,7 +272,7 @@
 
     body.mode-phone .hud-bottom {
       bottom: auto;
-      top: calc(64px + var(--safe-top));
+      top: calc(82px + var(--safe-top));
       left: calc(14px + var(--safe-left));
       right: calc(14px + var(--safe-right));
       align-items: flex-start;
@@ -658,7 +707,7 @@
 
     #btn-touch-pause {
       position: absolute;
-      top: calc(12px + var(--safe-top));
+      top: calc(30px + var(--safe-top));
       right: calc(14px + var(--safe-right));
       width: 44px;
       height: 44px;
@@ -1194,6 +1243,11 @@
 
   <!-- Non-Interactive Gameplay HUD -->
   <div id="hud">
+    <div id="boss-progress-wrap" hidden>
+      <span id="boss-progress-label" aria-hidden="true"></span>
+      <progress id="boss-progress" value="0" aria-label="Boss 關卡進度"></progress>
+    </div>
+
     <div class="hud-top">
       <div class="hud-cluster">
         <div class="hud-pill">
@@ -1455,7 +1509,8 @@
     <div class="certificate-layout">
       <div class="certificate-toolbar">
         <button type="button" id="btn-certificate-back">Back to results</button>
-        <div class="certificate-exports">
+        <div class="certificate-exports" id="certificate-exports" hidden>
+          <button type="button" id="btn-certificate-edit">Edit name</button>
           <button type="button" id="btn-certificate-pdf">Download PDF</button>
           <button type="button" id="btn-certificate-story">IG Story</button>
           <button type="button" id="btn-certificate-whatsapp">WhatsApp</button>
@@ -1463,27 +1518,36 @@
       </div>
       <p role="status" id="certificate-status"></p>
 
-      <article class="certificate-paper">
-        <canvas id="certificate-art" aria-hidden="true"></canvas>
-        <p class="certificate-brand">CPU GO Shoot</p>
-        <h1 id="certificate-heading" tabindex="-1">Certificate</h1>
-        <p class="certificate-ribbon">Of Completion</p>
-        <p class="certificate-presentation">Presented for completing</p>
-        <p class="certificate-achievement">Timed Mode</p>
-        <p class="certificate-citation" id="certificate-citation"></p>
-        <p class="certificate-metadata" id="certificate-metadata"></p>
-        <dl class="certificate-figures" id="certificate-figures"></dl>
-        <p class="certificate-footer">Timed Mode &middot; 3 minutes per wave</p>
-      </article>
+      <form id="certificate-name-form" class="certificate-name-form" aria-labelledby="certificate-name-heading" hidden>
+        <h1 id="certificate-name-heading">Certificate of Completion</h1>
+        <label for="certificate-player-name">Name on certificate</label>
+        <input id="certificate-player-name" name="playerName" type="text" autocomplete="name" dir="auto" maxlength="60" required>
+        <button type="submit">Generate certificate</button>
+      </form>
 
-      <section class="certificate-record" aria-labelledby="certificate-record-heading">
-        <h2 id="certificate-record-heading">Run record</h2>
-        <dl class="certificate-record-summary" id="certificate-record-summary"></dl>
-        <table>
-          <thead><tr><th scope="col">Wave</th><th scope="col">Time</th><th scope="col">Defeated</th><th scope="col">Points</th></tr></thead>
-          <tbody id="certificate-wave-record"></tbody>
-        </table>
-      </section>
+      <div id="certificate-content" hidden>
+        <article class="certificate-paper">
+          <canvas id="certificate-art" aria-hidden="true"></canvas>
+          <p class="certificate-brand">CPU GO Shoot</p>
+          <h1 id="certificate-heading" tabindex="-1">Certificate</h1>
+          <p class="certificate-ribbon">Of Completion</p>
+          <p class="certificate-presentation">Presented to</p>
+          <p class="certificate-achievement" id="certificate-recipient" dir="auto"></p>
+          <p class="certificate-citation" id="certificate-citation"></p>
+          <p class="certificate-metadata" id="certificate-metadata"></p>
+          <dl class="certificate-figures" id="certificate-figures"></dl>
+          <p class="certificate-footer">Timed Mode &middot; 3 minutes per wave</p>
+        </article>
+
+        <section class="certificate-record" aria-labelledby="certificate-record-heading">
+          <h2 id="certificate-record-heading">Run record</h2>
+          <dl class="certificate-record-summary" id="certificate-record-summary"></dl>
+          <table>
+            <thead><tr><th scope="col">Wave</th><th scope="col">Time</th><th scope="col">Defeated</th><th scope="col">Points</th></tr></thead>
+            <tbody id="certificate-wave-record"></tbody>
+          </table>
+        </section>
+      </div>
     </div>
   </main>
 
@@ -1569,6 +1633,9 @@
       const hudAmmoLabel = document.getElementById('hud-ammo-label');
       const ammoFill = document.getElementById('ammo-fill');
       const bossBarWrap = document.getElementById('boss-bar-wrap');
+      const bossProgressWrap = document.getElementById('boss-progress-wrap');
+      const bossProgressLabel = document.getElementById('boss-progress-label');
+      const bossProgress = document.getElementById('boss-progress');
       const bossBarTitle = document.getElementById('boss-bar-title');
       const bossBarHp = document.getElementById('boss-bar-hp');
       const bossHpFill = document.getElementById('boss-hp-fill');
@@ -1590,6 +1657,10 @@
       const photoKillsEmpty = document.getElementById('photo-kills-empty');
       const certificatePage = document.getElementById('certificate-page');
       const certificateHeading = document.getElementById('certificate-heading');
+      const certificateNameForm = document.getElementById('certificate-name-form');
+      const certificateNameInput = document.getElementById('certificate-player-name');
+      const certificateContent = document.getElementById('certificate-content');
+      const certificateExports = document.getElementById('certificate-exports');
       const certificateView = document.getElementById('btn-view-certificate');
       const certificateStatus = document.getElementById('certificate-status');
       const certificatePdf = document.getElementById('btn-certificate-pdf');
@@ -2500,6 +2571,7 @@
         10: { title: 'BOSS 2', photoPath: 'Photo resources/Boss2/螢幕擷取畫面 2026-11-30 111159.png' },
         [FINAL_WAVE]: { title: 'FINAL BOSS', photoPath: 'Photo resources/BossFinal/Screenshot 2026-11-30 233824.png' }
       };
+      const bossWaveNumbers = Object.keys(BOSS_WAVES).map(Number);
       const normalPhotoPaths = [
         'Photo resources/Normal/螢幕擷取畫面 2026-11-30 111231.png',
         'Photo resources/Normal/螢幕擷取畫面 2026-11-30 111242.png',
@@ -3684,6 +3756,23 @@
         bossHpFill.style.width = clamp((boss.hp / boss.maxHp) * 100, 0, 100) + '%';
       }
 
+      function updateBossProgress(boss) {
+        const bossIndex = bossWaveNumbers.findIndex((wave) => wave >= stats.wave);
+        const bossWave = bossWaveNumbers[bossIndex];
+        const previousBossWave = bossWaveNumbers[bossIndex - 1] ?? 0;
+        const isBossWave = stats.wave === bossWave;
+        const remaining = Math.max(0, bossWave - stats.wave - Number(waveClearPending));
+        const stages = bossWave - previousBossWave - 1;
+        const status = isBossWave ? (boss ? '交戰中' : '已擊敗')
+          : remaining > 0 ? `剩 ${remaining} 關` : '即將登場';
+        const label = `${BOSS_WAVES[bossWave].title} · ${status}`;
+        bossProgress.max = stages;
+        bossProgress.value = stages - remaining;
+        bossProgress.setAttribute('aria-valuetext', label);
+        bossProgressLabel.textContent = label;
+        bossProgressWrap.classList.toggle('boss-wave', isBossWave);
+      }
+
       function updateHud() {
         hudWave.textContent = String(stats.wave);
         hudHostiles.textContent = String(enemies.length);
@@ -3719,6 +3808,7 @@
 
         // Update Boss HP Bar if a Boss is active
         const boss = enemies.find((e) => e.isBoss);
+        updateBossProgress(boss);
         if (boss && gameState === 'PLAYING') {
           bossBarWrap.style.display = 'flex';
           bossBarTitle.textContent = `⚠ ${boss.bossSpec.title} • WAVE ${stats.wave}`;
@@ -3802,12 +3892,21 @@
         overlayPause.classList.toggle('active', which === 'PAUSED');
         overlayGameOver.classList.toggle('active', which === 'GAMEOVER');
         certificatePage.hidden = which !== 'CERTIFICATE';
+        bossProgressWrap.hidden = which !== null;
       }
 
       function openCertificate() {
         showOverlay('CERTIFICATE');
         certificatePage.scrollTop = 0;
-        certificateHeading.focus({ preventScroll: true });
+        const target = certificateNameForm.hidden ? certificateHeading : certificateNameInput;
+        target.focus({ preventScroll: true });
+      }
+
+      function showCertificateNameForm(show) {
+        certificateNameForm.hidden = !show;
+        certificateContent.hidden = show;
+        certificateExports.hidden = show;
+        certificatePage.setAttribute('aria-labelledby', show ? 'certificate-name-heading' : 'certificate-heading');
       }
 
       function returnHome() {
@@ -3906,12 +4005,32 @@
             .sort((left, right) => right[1] - left[1])
             .map(([photo, count]) => ({ image: photo.texture.image, title: photo.title, count }))
         };
-        const files = {};
-        certificate = files;
+        certificate = { run };
         certificateView.hidden = false;
+        certificateNameForm.reset();
+        certificateNameInput.setCustomValidity('');
+        certificateStatus.textContent = '';
+        showCertificateNameForm(true);
+        openCertificate();
+      }
+
+      function generateCertificate(event) {
+        event.preventDefault();
+        const playerName = certificateNameInput.value.trim();
+        if (!playerName) {
+          certificateNameInput.setCustomValidity('Enter the name to display on your certificate.');
+          certificateNameInput.reportValidity();
+          return;
+        }
+        if (!certificate) return;
+
+        const run = { ...certificate.run, playerName };
+        const files = { run };
+        certificate = files;
         certificatePdf.disabled = certificateStory.disabled = certificateWhatsApp.disabled = true;
         certificateStatus.textContent = 'Preparing certificate…';
         CGSCertificate.renderPage(certificatePage, run);
+        showCertificateNameForm(false);
         openCertificate();
 
         Promise.allSettled([
@@ -3991,6 +4110,14 @@
       document.getElementById('btn-play-again').addEventListener('click', startNewGame);
       document.getElementById('btn-go-menu').addEventListener('click', returnHome);
       certificateView.addEventListener('click', openCertificate);
+      certificateNameForm.addEventListener('submit', generateCertificate);
+      certificateNameInput.addEventListener('input', () => certificateNameInput.setCustomValidity(''));
+      document.getElementById('btn-certificate-edit').addEventListener('click', () => {
+        certificateNameInput.value = certificate.run.playerName;
+        certificateStatus.textContent = '';
+        showCertificateNameForm(true);
+        openCertificate();
+      });
       document.getElementById('btn-certificate-back').addEventListener('click', () => {
         showOverlay('GAMEOVER');
         certificateView.focus();

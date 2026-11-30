@@ -27,7 +27,8 @@
   margin-bottom: 12px;
 }
 
-.certificate-toolbar button {
+.certificate-toolbar button,
+.certificate-name-form button {
   min-height: 44px;
   padding: 8px 10px;
   border: 1px solid #56524a;
@@ -42,12 +43,14 @@
   border-color: #e9d38b;
 }
 
-.certificate-toolbar button:focus-visible {
+.certificate-toolbar button:focus-visible,
+.certificate-name-form :is(button, input):focus-visible {
   outline: 2px solid #f1d479;
   outline-offset: 2px;
 }
 
-.certificate-toolbar #btn-certificate-pdf {
+.certificate-toolbar #btn-certificate-pdf,
+.certificate-name-form button {
   background: #ead48b;
   color: #221d12;
   border-color: #ead48b;
@@ -56,6 +59,41 @@
 .certificate-toolbar button:disabled {
   opacity: 0.6;
   cursor: wait;
+}
+
+.certificate-exports[hidden] {
+  display: none;
+}
+
+.certificate-name-form:not([hidden]) {
+  display: grid;
+  gap: 12px;
+  margin-top: 28px;
+  max-width: 440px;
+}
+
+.certificate-name-form h1 {
+  font: 400 29px 'Times New Roman', Georgia, serif;
+}
+
+.certificate-name-form label {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.certificate-name-form input {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid #82775a;
+  border-radius: 5px;
+  background: #222323;
+  color: inherit;
+  font: 400 16px system-ui, sans-serif;
+}
+
+.certificate-name-form button {
+  justify-self: start;
 }
 
 #certificate-status:not(:empty) {
@@ -97,7 +135,17 @@
 #certificate-heading:focus { outline: none; }
 .certificate-ribbon { top: 31.7%; font-size: 2.7cqi; color: #382d1b; text-transform: uppercase; }
 .certificate-presentation { top: 39.9%; font-size: 2.8cqi; }
-.certificate-achievement { top: 44%; font-size: 8.7cqi; font-style: italic; color: #7b5817; }
+.certificate-paper > .certificate-achievement {
+  top: 42.8%;
+  height: 9.5%;
+  display: grid;
+  align-content: center;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  font-size: var(--certificate-name-size, 8.7cqi);
+  font-style: italic;
+  color: #7b5817;
+}
 .certificate-citation { top: 55%; font-size: 3cqi; }
 .certificate-metadata { top: 59.5%; font-size: 2.6cqi; color: #524338; }
 .certificate-figures { top: 67.1%; display: grid; grid-template-columns: repeat(3, 1fr); }
