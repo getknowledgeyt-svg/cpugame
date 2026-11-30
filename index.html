@@ -967,6 +967,17 @@
       outline-offset: 2px;
     }
 
+    .wave-mode-note {
+      margin-top: 8px;
+      color: var(--text-muted);
+      font-size: 12px;
+      line-height: 1.4;
+    }
+
+    .wave-mode-note span {
+      display: block;
+    }
+
     .section-title {
       font-size: 11px;
       font-weight: 800;
@@ -1392,8 +1403,12 @@
         <legend class="section-title">遊戲模式 GAME MODE</legend>
         <div class="wave-mode-options">
           <label><input type="radio" name="wave-mode" value="standard" checked><span>Standard 標準</span></label>
-          <label><input type="radio" name="wave-mode" value="timed"><span>Timed 限時 · 3 min / wave</span></label>
+          <label><input type="radio" name="wave-mode" value="timed" aria-describedby="timed-mode-note"><span>Timed 限時 · 3 min / wave</span></label>
         </div>
+        <p class="wave-mode-note" id="timed-mode-note">
+          <span>完成全部 15 波限時挑戰，即可獲得專屬證書。</span>
+          <span lang="en">Clear all 15 Timed waves to earn a personalized certificate.</span>
+        </p>
       </fieldset>
 
       <div class="primary-actions menu-primary-control">
@@ -2726,7 +2741,7 @@
       const MAG_SIZE = 12;
       const RELOAD_TIME = 1.2;
       const FIRE_COOLDOWN = 0.18;
-      const BOSS_HEAL_DELAY = 4;
+      const BOSS_HEAL_DELAY = 2;
       const BOSS_HEAL_RATE = 0.02;
 
       const player = {
