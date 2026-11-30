@@ -141,6 +141,12 @@
     .hud-value.cyan { color: var(--cyan); text-shadow: 0 0 10px rgba(0, 240, 255, 0.45); }
     .hud-value.crimson { color: var(--crimson); text-shadow: 0 0 10px rgba(255, 42, 85, 0.45); }
 
+    @media (max-width: 480px) {
+      #hud.timed .hud-top .hud-cluster { gap: 5px; }
+      #hud.timed .hud-top .hud-pill { padding-inline: 7px; }
+      #hud.timed .hud-top .hud-label { letter-spacing: 0; }
+    }
+
     /* Dedicated BOSS HP BAR (Top Center) */
     #boss-bar-wrap {
       position: absolute;
@@ -858,6 +864,52 @@
       margin-bottom: 0;
     }
 
+    .wave-mode {
+      border: 0;
+      min-width: 0;
+      padding: 0;
+      margin: 0 0 11px;
+    }
+
+    .wave-mode-options {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+    }
+
+    .wave-mode-options label {
+      position: relative;
+      cursor: pointer;
+    }
+
+    .wave-mode-options input {
+      position: absolute;
+      opacity: 0;
+    }
+
+    .wave-mode-options span {
+      display: grid;
+      place-items: center;
+      min-height: 44px;
+      height: 100%;
+      padding: 6px;
+      border: 1px solid var(--panel-border);
+      border-radius: 8px;
+      text-align: center;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .wave-mode-options input:checked + span {
+      border-color: var(--cyan);
+      background: var(--cyan-soft);
+    }
+
+    .wave-mode-options input:focus-visible + span {
+      outline: 2px solid var(--text-main);
+      outline-offset: 2px;
+    }
+
     .section-title {
       font-size: 11px;
       font-weight: 800;
@@ -1089,6 +1141,20 @@
       font-size: 12px;
     }
 
+    .certificate-actions {
+      margin-bottom: 14px;
+    }
+
+    .certificate-actions .primary-actions {
+      margin-bottom: 0;
+    }
+
+    #certificate-status:not(:empty) {
+      margin-top: 6px;
+      color: var(--text-muted);
+      font-size: 12px;
+    }
+
     /* Boot Loader Overlay */
     #boot-status {
       position: fixed;
@@ -1143,6 +1209,10 @@
         <div class="hud-pill">
           <div class="hud-label">HOSTILES 敵人</div>
           <div class="hud-value crimson" id="hud-hostiles">0</div>
+        </div>
+        <div class="hud-pill" id="hud-timer" hidden>
+          <div class="hud-label">TIME</div>
+          <div class="hud-value cyan" id="hud-time">3:00</div>
         </div>
       </div>
       <div class="hud-cluster hud-top-right">
@@ -1270,6 +1340,14 @@
         </div>
       </div>
 
+      <fieldset class="wave-mode">
+        <legend class="section-title">遊戲模式 GAME MODE</legend>
+        <div class="wave-mode-options">
+          <label><input type="radio" name="wave-mode" value="standard" checked><span>Standard 標準</span></label>
+          <label><input type="radio" name="wave-mode" value="timed"><span>Timed 限時 · 3 min / wave</span></label>
+        </div>
+      </fieldset>
+
       <div class="primary-actions menu-primary-control">
         <button type="button" class="btn btn-primary" id="btn-start-play" disabled>▶ PLAY 開始遊戲</button>
         <button type="button" class="btn btn-fullscreen js-fullscreen" title="Fullscreen 全螢幕" aria-label="Fullscreen 全螢幕" hidden>
@@ -1370,6 +1448,16 @@
         </div>
       </div>
 
+      <section class="certificate-actions" id="certificate-actions" aria-labelledby="certificate-label" hidden>
+        <h3 class="section-title" id="certificate-label">完成證書 CERTIFICATE</h3>
+        <div class="primary-actions">
+          <button type="button" class="btn" id="btn-certificate-pdf">Download PDF</button>
+          <button type="button" class="btn" id="btn-certificate-story">IG Story</button>
+          <button type="button" class="btn" id="btn-certificate-whatsapp">WhatsApp</button>
+        </div>
+        <p role="status" id="certificate-status"></p>
+      </section>
+
       <section class="photo-kills" aria-labelledby="photo-kills-title">
         <h3 class="section-title" id="photo-kills-title">Defeated</h3>
         <p id="photo-kills-empty">尚未擊倒敵人 No kills yet</p>
@@ -1384,6 +1472,8 @@
     <div id="boot-msg" style="font-size:13px;letter-spacing:0.12em;color:var(--cyan);font-weight:700;">INITIALIZING VECTOR ARENA...</div>
   </div>
 
+  <script defer src="vendor/pdf-lib.min.js"></script>
+  <script defer src="certificate.js"></script>
   <script>
     /* =========================================================================
        SEQUENTIAL THREE.JS r128 CDN LOADER (cdnjs -> jsDelivr -> unpkg)
@@ -1449,6 +1539,8 @@
 
       const hudWave = document.getElementById('hud-wave');
       const hudHostiles = document.getElementById('hud-hostiles');
+      const hudTimer = document.getElementById('hud-timer');
+      const hudTime = document.getElementById('hud-time');
       const hudScore = document.getElementById('hud-score');
       const hudHp = document.getElementById('hud-hp');
       const hpFill = document.getElementById('hp-fill');
@@ -1475,6 +1567,11 @@
       const resultsSubtitle = document.getElementById('results-subtitle');
       const photoKillsList = document.getElementById('photo-kills-list');
       const photoKillsEmpty = document.getElementById('photo-kills-empty');
+      const certificateActions = document.getElementById('certificate-actions');
+      const certificateStatus = document.getElementById('certificate-status');
+      const certificatePdf = document.getElementById('btn-certificate-pdf');
+      const certificateStory = document.getElementById('btn-certificate-story');
+      const certificateWhatsApp = document.getElementById('btn-certificate-whatsapp');
 
       const startButton = document.getElementById('btn-start-play');
       const modePills = document.querySelectorAll('.js-mode-pill');
@@ -1853,6 +1950,7 @@
       scene.add(mapGroup);
 
       let obstacles = [];          // Full 3D AABB: { minX, maxX, minY, maxY, minZ, maxZ }
+      const staircases = [];
       let solidRaycastMeshes = []; // Floor, walls, and solid 3D boxes
       let animatedThemeMeshes = [];
 
@@ -1950,6 +2048,7 @@
           }
         }
         obstacles = [];
+        staircases.length = 0;
         solidRaycastMeshes = [];
         animatedThemeMeshes = [];
       }
@@ -1993,6 +2092,7 @@
 
       function addStaircase(startX, startZ, dirX, dirZ, steps, width, stepDepth, totalH, mat, trimColor = null) {
         const stepH = totalH / steps;
+        const stairs = { bottomX: startX, bottomZ: startZ, steps: [] };
         for (let i = 0; i < steps; i++) {
           const h = stepH * (i + 1);
           const cx = startX + dirX * (i * stepDepth);
@@ -2000,7 +2100,11 @@
           const w = dirX !== 0 ? stepDepth : width;
           const d = dirZ !== 0 ? stepDepth : width;
           addBox(cx, h / 2, cz, w, h, d, mat, i === steps - 1 ? trimColor : null);
+          const step = obstacles[obstacles.length - 1];
+          step.stairs = stairs;
+          stairs.steps.push({ x: cx, z: cz, surface: step });
         }
+        staircases.push(stairs);
       }
 
       function buildArenaTheme(themeKey) {
@@ -2521,6 +2625,9 @@
       const GRAVITY = -26.0;
       const JUMP_VEL = 11.2;      // High enough to leap onto crates, ledges & terraces
       const STEP_HEIGHT = 0.65;   // Smoothly walks up stairs & low curbs
+      const ENEMY_STEP_HEIGHT = 1.25;
+      const ENEMY_TERRAIN_RADIUS = 0.45;
+      const ENEMY_TERRAIN_HEIGHT = 2.5;
       const MAG_SIZE = 12;
       const RELOAD_TIME = 1.2;
       const FIRE_COOLDOWN = 0.18;
@@ -2558,6 +2665,11 @@
       const killsByPhoto = new Map();
       let waveClearPending = false;
       let waveClearTimer = 0;
+      const WAVE_TIME_LIMIT = 180;
+      let timedMode = false;
+      let waveTimeLeft = WAVE_TIME_LIMIT;
+      const waveRecords = [];
+      let certificate = null;
       let nextEnemyId = 1;
       let enemies = [];
       let projectiles = [];
@@ -2904,36 +3016,69 @@
       // -----------------------------------------------------------------------
       // 3D COLLISION, STEP-UP & LINE-OF-SIGHT HELPERS
       // -----------------------------------------------------------------------
-      function resolveEnemyCircleAABB(pos, radius) {
-        const limit = ARENA_HALF - radius - 0.25;
-        pos.x = clamp(pos.x, -limit, limit);
-        pos.z = clamp(pos.z, -limit, limit);
-
-        for (let i = 0; i < obstacles.length; i++) {
-          const b = obstacles[i];
-          if (b.maxY <= 1.25 || b.minY > 2.5) continue;
-          const closestX = clamp(pos.x, b.minX, b.maxX);
-          const closestZ = clamp(pos.z, b.minZ, b.maxZ);
-          const dx = pos.x - closestX;
-          const dz = pos.z - closestZ;
-          const distSq = dx * dx + dz * dz;
-          if (distSq < radius * radius) {
-            if (distSq > 1e-6) {
-              const dist = Math.sqrt(distSq);
-              const push = radius - dist;
-              pos.x += (dx / dist) * push;
-              pos.z += (dz / dist) * push;
-            } else {
-              const pL = Math.abs(pos.x - b.minX), pR = Math.abs(b.maxX - pos.x);
-              const pT = Math.abs(pos.z - b.minZ), pB = Math.abs(b.maxZ - pos.z);
-              const m = Math.min(pL, pR, pT, pB);
-              if (m === pL) pos.x = b.minX - radius;
-              else if (m === pR) pos.x = b.maxX + radius;
-              else if (m === pT) pos.z = b.minZ - radius;
-              else pos.z = b.maxZ + radius;
-            }
+      function surfaceBelow(x, z, maxY) {
+        let surface = null;
+        for (const box of obstacles) {
+          if (box.maxY <= maxY && box.maxY > (surface?.maxY ?? 0) &&
+              x >= box.minX && x <= box.maxX && z >= box.minZ && z <= box.maxZ) {
+            surface = box;
           }
         }
+        return surface;
+      }
+
+      function enemyBlocked(x, z, feetY, stepHeight) {
+        const radius = ENEMY_TERRAIN_RADIUS;
+        const stepTop = feetY + stepHeight + 0.001;
+        return obstacles.some((box) =>
+          box.maxY > stepTop && box.minY < feetY + ENEMY_TERRAIN_HEIGHT &&
+          x + radius > box.minX && x - radius < box.maxX &&
+          z + radius > box.minZ && z - radius < box.maxZ);
+      }
+
+      function moveEnemyOnTerrain(enemy, dt) {
+        const { pos, vel, radius } = enemy;
+        const limit = ARENA_HALF - radius - 0.25;
+        const stepHeight = vel.y < 0 ? 0 : ENEMY_STEP_HEIGHT;
+        const x = clamp(pos.x + vel.x * dt, -limit, limit);
+        const z = clamp(pos.z + vel.z * dt, -limit, limit);
+        if (!enemyBlocked(x, pos.z, pos.y, stepHeight)) pos.x = x;
+        if (!enemyBlocked(pos.x, z, pos.y, stepHeight)) pos.z = z;
+
+        const floorY = surfaceBelow(pos.x, pos.z, pos.y + stepHeight + 0.001)?.maxY ?? 0;
+        vel.y += GRAVITY * dt;
+        pos.y = Math.max(floorY, pos.y + vel.y * dt);
+        if (pos.y === floorY) vel.y = 0;
+      }
+
+      function enemyStairTarget(enemy, playerSurface) {
+        if (!playerSurface || playerSurface.maxY <= enemy.pos.y + 0.08) return null;
+
+        const { pos } = enemy;
+        const surface = surfaceBelow(pos.x, pos.z, pos.y + 0.001);
+        let bestTarget = null;
+        let bestDistance = Infinity;
+        for (const stairs of staircases) {
+          const top = stairs.steps[stairs.steps.length - 1];
+          const landing = top.surface;
+          const meetsLanding = Math.abs(playerSurface.maxY - landing.maxY) <= ENEMY_STEP_HEIGHT &&
+            playerSurface.minX <= landing.maxX && playerSurface.maxX >= landing.minX &&
+            playerSurface.minZ <= landing.maxZ && playerSurface.maxZ >= landing.minZ;
+          if (playerSurface.stairs !== stairs && !meetsLanding) continue;
+
+          if (surface?.stairs === stairs) {
+            const next = stairs.steps.find((step) => step.surface.maxY > pos.y + 0.001);
+            return next ?? null;
+          }
+
+          const distance = Math.hypot(pos.x - stairs.bottomX, pos.z - stairs.bottomZ) +
+            Math.hypot(player.pos.x - top.x, player.pos.z - top.z);
+          if (distance < bestDistance) {
+            bestDistance = distance;
+            bestTarget = stairs.steps[0];
+          }
+        }
+        return bestTarget;
       }
 
       function pointInsideCover(x, y, z, pad = 0.14) {
@@ -3292,7 +3437,7 @@
           healDelay: 0,
           radius: isBoss ? 2.4 : (isHeavy ? 1.15 : 0.88),
           baseY: 1.8,
-          pos: new THREE.Vector3(sx, 1.8, sz),
+          pos: new THREE.Vector3(sx, 0, sz),
           vel: new THREE.Vector3(),
           speed: (isBoss ? 4.4 : (isHeavy ? 3.8 : 5.4)) + Math.min(3.2, waveNum * 0.25),
           strafeDir: Math.random() < 0.5 ? 1 : -1,
@@ -3307,8 +3452,7 @@
         };
 
         buildEnemyVisuals(enemy);
-        enemy.pos.y = enemy.baseY;
-        root.position.copy(enemy.pos);
+        root.position.set(sx, enemy.baseY, sz);
         scene.add(root);
         enemies.push(enemy);
       }
@@ -3410,6 +3554,18 @@
             waveClearPending = true;
             waveClearTimer = 2.1;
             stats.score += stats.wave * 150;
+            if (timedMode) {
+              const previous = waveRecords[waveRecords.length - 1];
+              waveRecords.push({
+                number: stats.wave,
+                seconds: WAVE_TIME_LIMIT - waveTimeLeft,
+                boss: BOSS_WAVES[stats.wave]?.title,
+                kills: stats.kills - (previous?.totalKills ?? 0),
+                score: stats.score - (previous?.totalScore ?? 0),
+                totalKills: stats.kills,
+                totalScore: stats.score
+              });
+            }
             player.hp = Math.min(player.maxHp, player.hp + 20);
             SFX.waveClear();
             if (stats.wave === FINAL_WAVE) {
@@ -3479,6 +3635,8 @@
       function startWave(waveNum) {
         stats.wave = waveNum;
         waveClearPending = false;
+        waveTimeLeft = WAVE_TIME_LIMIT;
+        if (timedMode) updateWaveTimer(0);
         const bossSpec = BOSS_WAVES[waveNum];
 
         if (bossSpec) {
@@ -3606,6 +3764,8 @@
         stats.shotsFired = 0;
         stats.shotsHit = 0;
         killsByPhoto.clear();
+        waveRecords.length = 0;
+        certificate = null;
 
         Object.keys(keys).forEach((k) => { keys[k] = false; });
         pcMouseFiring = false;
@@ -3622,6 +3782,7 @@
 
       function returnHome() {
         gameState = 'START';
+        certificate = null;
         clearArenaEntities();
         waveClearPending = false;
         hudEl.style.display = 'none';
@@ -3633,6 +3794,9 @@
       }
 
       function startNewGame() {
+        timedMode = overlayStart.querySelector('input[name="wave-mode"]:checked').value === 'timed';
+        hudTimer.hidden = !timedMode;
+        hudEl.classList.toggle('timed', timedMode);
         SFX.unlock();
         resetMatchState();
         gameState = 'PLAYING';
@@ -3695,7 +3859,71 @@
         }
       }
 
-      function finishRun(won) {
+      function prepareCertificate(accuracy) {
+        const run = {
+          theme: THEMES[currentThemeKey].name.split(' ')[0],
+          completedAt: new Date(),
+          waves: [...waveRecords],
+          totalTime: waveRecords.reduce((total, wave) => total + wave.seconds, 0),
+          score: stats.score,
+          kills: stats.kills,
+          shotsHit: stats.shotsHit,
+          shotsFired: stats.shotsFired,
+          health: Math.ceil(player.hp),
+          maxHealth: player.maxHp,
+          accuracy,
+          photos: [...killsByPhoto]
+            .sort((left, right) => right[1] - left[1])
+            .map(([photo, count]) => ({ image: photo.texture.image, title: photo.title, count }))
+        };
+        const files = {};
+        certificate = files;
+        certificateActions.hidden = false;
+        certificatePdf.disabled = certificateStory.disabled = certificateWhatsApp.disabled = true;
+        certificateStatus.textContent = 'Preparing certificate…';
+
+        Promise.allSettled([
+          Promise.resolve().then(() => VectorArenaCertificate.createPdf(run)),
+          Promise.resolve().then(() => VectorArenaCertificate.createStory(run))
+        ]).then(([pdf, story]) => {
+          if (certificate !== files) return;
+          files.pdf = pdf.value;
+          files.story = story.value;
+          certificatePdf.disabled = certificateWhatsApp.disabled = !files.pdf;
+          certificateStory.disabled = !files.story;
+          certificateStatus.textContent = files.pdf && files.story ? '' : 'Some certificate files could not be prepared.';
+        });
+      }
+
+      function downloadCertificate(file) {
+        const url = URL.createObjectURL(file);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = file.name;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+
+      async function shareCertificate(file, target) {
+        if (!file) return;
+        const data = { files: [file] };
+        if (navigator.canShare?.(data)) {
+          try {
+            await navigator.share(data);
+            return;
+          } catch (error) {
+            if (error.name === 'AbortError') return;
+          }
+        }
+        downloadCertificate(file);
+        certificateStatus.textContent = target === 'story'
+          ? 'Add the downloaded image to your Instagram Story.'
+          : 'Attach the downloaded PDF in WhatsApp.';
+      }
+
+      function finishRun(won, timedOut = false) {
         gameState = 'GAMEOVER';
         waveClearPending = false;
         wasPointerLockedDuringPlay = false;
@@ -3707,14 +3935,17 @@
         }
         if (!won) SFX.gameOver();
         overlayGameOver.classList.toggle('victory', won);
-        resultsTitle.textContent = won ? 'VICTORY 勝利' : 'SIGNAL LOST';
-        resultsSubtitle.textContent = won ? '任務完成 • 最終首領已擊敗' : '任務結束 • 戰鬥數據結算';
+        resultsTitle.textContent = won ? 'VICTORY 勝利' : (timedOut ? 'TIME UP 時間到' : 'SIGNAL LOST');
+        resultsSubtitle.textContent = won ? '任務完成 • 最終首領已擊敗'
+          : timedOut ? `WAVE ${stats.wave} • 限時結束` : '任務結束 • 戰鬥數據結算';
         goScore.textContent = stats.score.toLocaleString();
         goWave.textContent = String(stats.wave);
         goKills.textContent = String(stats.kills);
         const acc = stats.shotsFired > 0 ? Math.round((stats.shotsHit / stats.shotsFired) * 100) : 0;
         goAcc.textContent = acc + '%';
         renderPhotoKills();
+        certificateActions.hidden = true;
+        if (won && timedMode && waveRecords.length === FINAL_WAVE) prepareCertificate(acc);
         hudEl.style.display = 'none';
         bossBarWrap.style.display = 'none';
         showOverlay('GAMEOVER');
@@ -3727,6 +3958,11 @@
       document.getElementById('btn-pause-home').addEventListener('click', returnHome);
       document.getElementById('btn-play-again').addEventListener('click', startNewGame);
       document.getElementById('btn-go-menu').addEventListener('click', returnHome);
+      certificatePdf.addEventListener('click', () => {
+        if (certificate?.pdf) downloadCertificate(certificate.pdf);
+      });
+      certificateStory.addEventListener('click', () => shareCertificate(certificate?.story, 'story'));
+      certificateWhatsApp.addEventListener('click', () => shareCertificate(certificate?.pdf, 'whatsapp'));
 
       // -----------------------------------------------------------------------
       // TRUE 3D PLAYER MOVEMENT, PLATFORM LANDING & AUTO-FIRE ON AIM
@@ -3904,6 +4140,7 @@
       }
 
       function updateEnemies(dt, nowSec) {
+        const playerSurface = surfaceBelow(player.pos.x, player.pos.z, player.pos.y - PLAYER_EYE + 0.08);
         for (let i = 0; i < enemies.length; i++) {
           const en = enemies[i];
           if (en.isBoss && en.hp < en.maxHp) {
@@ -3918,8 +4155,13 @@
           const dx = player.pos.x - en.pos.x;
           const dz = player.pos.z - en.pos.z;
           const dist = Math.hypot(dx, dz) || 0.001;
-          const nx = dx / dist;
-          const nz = dz / dist;
+          const stairTarget = enemyStairTarget(en, playerSurface);
+          const climb = playerSurface && playerSurface.maxY > en.pos.y + 0.08;
+          const aimX = (stairTarget?.x ?? player.pos.x) - en.pos.x;
+          const aimZ = (stairTarget?.z ?? player.pos.z) - en.pos.z;
+          const aimDist = Math.hypot(aimX, aimZ) || 0.001;
+          const nx = aimX / aimDist;
+          const nz = aimZ / aimDist;
 
           en.strafeTimer -= dt;
           if (en.strafeTimer <= 0) {
@@ -3929,14 +4171,17 @@
 
           const desiredDist = en.isBoss ? 18.0 : (en.isHeavy ? 12.5 : 8.5);
           let moveFactor = 1.0;
-          if (dist < desiredDist - 2.0) moveFactor = -0.35;
-          else if (dist < desiredDist + 2.0) moveFactor = 0.25;
+          if (!climb) {
+            if (dist < desiredDist - 2.0) moveFactor = -0.35;
+            else if (dist < desiredDist + 2.0) moveFactor = 0.25;
+          }
 
           const strafeX = -nz * en.strafeDir;
           const strafeZ = nx * en.strafeDir;
 
-          let steerX = nx * moveFactor + strafeX * 0.65;
-          let steerZ = nz * moveFactor + strafeZ * 0.65;
+          const strafeWeight = climb ? 0 : 0.65;
+          let steerX = nx * moveFactor + strafeX * strafeWeight;
+          let steerZ = nz * moveFactor + strafeZ * strafeWeight;
 
           for (let j = 0; j < enemies.length; j++) {
             if (i === j) continue;
@@ -3945,16 +4190,17 @@
             const oz = en.pos.z - other.pos.z;
             const od = Math.hypot(ox, oz);
             const minSep = en.radius + other.radius + 1.2;
-            if (od > 0.001 && od < minSep) {
-              const push = (minSep - od) / minSep;
-              steerX += (ox / od) * push * 2.4;
-              steerZ += (oz / od) * push * 2.4;
+            if (od > 0.001 && od < minSep && Math.abs(other.pos.y - en.pos.y) < 1.5) {
+              const push = ((minSep - od) / minSep) * (stairTarget ? 0.55 : 2.4);
+              steerX += (ox / od) * push;
+              steerZ += (oz / od) * push;
             }
           }
 
-          const probeX = en.pos.x + steerX * 1.6;
-          const probeZ = en.pos.z + steerZ * 1.6;
-          if (pointInsideCover(probeX, 1.5, probeZ, en.radius + 0.35)) {
+          const probeDistance = climb ? 0.55 : 1.6;
+          const probeX = en.pos.x + steerX * probeDistance;
+          const probeZ = en.pos.z + steerZ * probeDistance;
+          if (enemyBlocked(probeX, probeZ, en.pos.y, ENEMY_STEP_HEIGHT)) {
             steerX += strafeX * 2.2;
             steerZ += strafeZ * 2.2;
           }
@@ -3963,12 +4209,10 @@
           en.vel.x = lerp(en.vel.x, (steerX / steerMag) * en.speed, Math.min(1, dt * 4.5));
           en.vel.z = lerp(en.vel.z, (steerZ / steerMag) * en.speed, Math.min(1, dt * 4.5));
 
-          en.pos.x += en.vel.x * dt;
-          en.pos.z += en.vel.z * dt;
-          resolveEnemyCircleAABB(en.pos, en.radius);
+          moveEnemyOnTerrain(en, dt);
 
           const bobOffset = Math.sin(nowSec * 3.1 + en.bobPhase) * (en.isBoss ? 0.25 : 0.14);
-          en.root.position.set(en.pos.x, en.baseY + bobOffset, en.pos.z);
+          en.root.position.set(en.pos.x, en.pos.y + en.baseY + bobOffset, en.pos.z);
           en.root.rotation.y = Math.atan2(dx, dz);
 
           let jitterX = 0, jitterY = 0;
@@ -4123,16 +4367,29 @@
       let lastFrameTime = performance.now();
       let orbitAngle = 0;
 
+      function updateWaveTimer(elapsed) {
+        waveTimeLeft = Math.max(0, waveTimeLeft - elapsed);
+        const seconds = Math.ceil(waveTimeLeft);
+        const text = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+        if (hudTime.textContent !== text) hudTime.textContent = text;
+        hudTime.classList.toggle('crimson', seconds <= 15);
+        if (waveTimeLeft === 0) finishRun(false, true);
+      }
+
       function animate(now) {
         requestAnimationFrame(animate);
-        const dt = Math.min(0.05, Math.max(0.001, (now - lastFrameTime) / 1000));
+        const elapsed = Math.max(0, (now - lastFrameTime) / 1000);
+        const dt = Math.min(0.05, Math.max(0.001, elapsed));
         lastFrameTime = now;
         const nowSec = now * 0.001;
 
         if (gameState === 'PLAYING') {
-          updatePlayer(dt);
-          updateEnemies(dt, nowSec);
-          updateProjectilesAndFx(dt, nowSec);
+          if (timedMode && !waveClearPending) updateWaveTimer(elapsed);
+          if (gameState === 'PLAYING') {
+            updatePlayer(dt);
+            updateEnemies(dt, nowSec);
+            updateProjectilesAndFx(dt, nowSec);
+          }
         } else if (gameState === 'START' || gameState === 'GAMEOVER') {
           orbitAngle += dt * 0.14;
           camera.position.set(Math.sin(orbitAngle) * 38, 15.5, Math.cos(orbitAngle) * 38);
