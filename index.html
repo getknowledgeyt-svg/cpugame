@@ -142,9 +142,16 @@
     .hud-value.crimson { color: var(--crimson); text-shadow: 0 0 10px rgba(255, 42, 85, 0.45); }
 
     @media (max-width: 480px) {
-      #hud.timed .hud-top .hud-cluster { gap: 5px; }
-      #hud.timed .hud-top .hud-pill { padding-inline: 7px; }
-      #hud.timed .hud-top .hud-label { letter-spacing: 0; }
+      #hud.timed .hud-top { gap: 4px; }
+      #hud.timed .hud-top .hud-cluster { flex-wrap: nowrap; gap: 4px; }
+      #hud.timed .hud-top .hud-pill { padding-inline: 5px; }
+      #hud.timed .hud-top .hud-label { letter-spacing: 0; white-space: nowrap; }
+      body.mode-phone #hud.timed .hud-top-right { margin-right: 48px; }
+    }
+
+    @media (max-width: 360px) {
+      #hud.timed .hud-top .hud-pill { padding-inline: 4px; }
+      #hud.timed .hud-top .hud-label { font-size: 8px; }
     }
 
     /* Dedicated BOSS HP BAR (Top Center) */
