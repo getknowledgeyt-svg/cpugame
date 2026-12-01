@@ -198,7 +198,6 @@
       left: 50%;
       transform: translateX(-50%);
       width: min(440px, 52vw);
-      display: none;
       flex-direction: column;
       gap: 5px;
       background: rgba(14, 6, 14, 0.84);
@@ -210,8 +209,12 @@
       box-shadow: 0 0 28px rgba(255, 42, 85, 0.35);
     }
 
+    #boss-bar-wrap:not([hidden]) {
+      display: flex;
+    }
+
     body.mode-phone #boss-bar-wrap {
-      top: calc(140px + var(--safe-top));
+      top: calc(82px + var(--safe-top));
       width: min(340px, 84vw);
       padding: 6px 10px;
     }
@@ -219,13 +222,6 @@
     @media (max-width: 920px) {
       body.mode-pc #boss-bar-wrap {
         top: calc(86px + var(--safe-top));
-      }
-    }
-
-    @media (orientation: landscape) and (max-height: 420px) {
-      body.mode-phone #boss-bar-wrap {
-        top: calc(82px + var(--safe-top));
-        width: min(340px, 42vw);
       }
     }
 
@@ -239,6 +235,16 @@
       color: #ff7a96;
       text-transform: uppercase;
       font-variant-numeric: tabular-nums;
+    }
+
+    body.mode-phone .boss-bar-header {
+      gap: 6px;
+      letter-spacing: 0;
+      line-height: 1.2;
+    }
+
+    body.mode-phone #boss-bar-hp {
+      white-space: nowrap;
     }
 
     .boss-track {
@@ -276,6 +282,20 @@
       left: calc(14px + var(--safe-left));
       right: calc(14px + var(--safe-right));
       align-items: flex-start;
+    }
+
+    body.mode-phone #boss-bar-wrap:not([hidden]) ~ .hud-bottom {
+      top: calc(134px + var(--safe-top));
+    }
+
+    @media (orientation: landscape) and (min-width: 640px) {
+      body.mode-phone #boss-bar-wrap {
+        width: min(340px, calc(100% - 340px - 2 * max(var(--safe-left), var(--safe-right))));
+      }
+
+      body.mode-phone #boss-bar-wrap:not([hidden]) ~ .hud-bottom {
+        top: calc(82px + var(--safe-top));
+      }
     }
 
     .hud-bar-card {
@@ -464,12 +484,31 @@
       background: rgba(26, 6, 14, 0.92);
     }
 
+    body.mode-phone #boss-bar-wrap:not([hidden]) ~ #wave-banner {
+      top: max(25%, calc(223px + var(--safe-top)));
+      width: max-content;
+      max-width: calc(100% - 28px - var(--safe-left) - var(--safe-right));
+      padding: 8px 14px;
+    }
+
     #wave-banner-title {
       font-size: clamp(18px, 4vw, 26px);
       font-weight: 900;
       letter-spacing: 0.14em;
       color: var(--cyan);
       text-transform: uppercase;
+    }
+
+    body.mode-phone #boss-bar-wrap:not([hidden]) ~ #wave-banner #wave-banner-title {
+      font-size: 18px;
+      letter-spacing: 0;
+    }
+
+    @media (orientation: landscape) and (min-width: 540px) {
+      body.mode-phone #boss-bar-wrap:not([hidden]) ~ #wave-banner {
+        top: max(calc(223px + var(--safe-top)), calc(50% + 60px));
+        max-width: min(340px, calc(100% - 364px - 2 * max(var(--safe-left), var(--safe-right))));
+      }
     }
 
     #wave-banner.boss-alert #wave-banner-title {
@@ -1283,7 +1322,7 @@
     </div>
 
     <!-- Dedicated Boss Health Bar (Waves 5, 10, 15) -->
-    <div id="boss-bar-wrap">
+    <div id="boss-bar-wrap" hidden>
       <div class="boss-bar-header">
         <span id="boss-bar-title">⚠ BOSS 首領</span>
         <span id="boss-bar-hp">500 / 500</span>
@@ -3824,12 +3863,10 @@
         // Update Boss HP Bar if a Boss is active
         const boss = enemies.find((e) => e.isBoss);
         updateBossProgress(boss);
-        if (boss && gameState === 'PLAYING') {
-          bossBarWrap.style.display = 'flex';
+        bossBarWrap.hidden = !boss || gameState !== 'PLAYING';
+        if (!bossBarWrap.hidden) {
           bossBarTitle.textContent = `⚠ ${boss.bossSpec.title} • WAVE ${stats.wave}`;
           updateBossHpBar(boss);
-        } else {
-          bossBarWrap.style.display = 'none';
         }
       }
 
@@ -3930,7 +3967,7 @@
         clearArenaEntities();
         waveClearPending = false;
         hudEl.style.display = 'none';
-        bossBarWrap.style.display = 'none';
+        bossBarWrap.hidden = true;
         damageVignette.style.opacity = '0';
         showOverlay('START');
         updateTouchControlsVisibility();
@@ -4112,7 +4149,7 @@
         renderPhotoKills();
         certificateView.hidden = true;
         hudEl.style.display = 'none';
-        bossBarWrap.style.display = 'none';
+        bossBarWrap.hidden = true;
         showOverlay('GAMEOVER');
         if (won && timedMode && waveRecords.length === FINAL_WAVE) prepareCertificate(acc);
         updateTouchControlsVisibility();
